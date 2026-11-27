@@ -1,0 +1,63 @@
+# 01 — Business process (As-Is / To-Be)
+
+Community Hub คือไดเรกทอรีห้องชุมชน (Discord, ฟอรัม ฯลฯ) ส่วนตัวที่เก็บใน localStorage ของเบราว์เซอร์: เพิ่มห้องพร้อมลิงก์ http(s) ค้นหา เปลี่ยนสถานะ ลบ และ export/import สำรองเป็น JSON ไม่มีฟอรัมหรือบัญชี และ `/api/mcp` มี `describe_directory` กับ `validate_room` ที่ไม่เห็นข้อมูลของผู้เยี่ยมชม
+
+Last reviewed: 2026-11-28 · commit `f17c21e`
+
+## As-Is (จากโค้ดวันนี้)
+
+```mermaid
+flowchart LR
+  PUSH["push to main"] --> CI["CI: shared Node workflow + security scan"]
+  PUSH -. "Git link names old repo [ต้องยืนยัน]" .-> VERCEL["Vercel project, deployed by CLI"]
+  VERCEL --> SITE["live site"]
+  SITE --> PAGE["app/page.tsx client page"]
+  PAGE --> LOAD{"localStorage community-v1 readable?"}
+  LOAD -->|"no, bad JSON or blocked"| SEED["1 seed room: Discord"]
+  LOAD -->|yes| LIST["parseStoredChannels: repair state, dates, overlong text; drop bad ids"]
+  SEED --> VIEW["search name or description, open a room"]
+  LIST --> VIEW
+  VIEW --> ADD{"createChannel: name filled, link absolute http or https?"}
+  ADD -->|"no or unsafe link"| FERR["form error, nothing written"]
+  ADD -->|yes| WRITE["new room saved, max 80 and 280 chars"]
+  VIEW --> ST["change state or Remove with Undo: setStatus, restoreChannel"]
+  ST --> WRITE
+  VIEW --> EXP["Export versioned JSON backup"]
+  VIEW --> IMP["Import file: validated, merged by id"]
+  IMP -->|"invalid file"| IERR["status notice, nothing merged"]
+  IMP -->|valid| WRITE
+  WRITE --> TABS["storage event refreshes other tabs"]
+  WRITE -->|"storage blocked or full"| MEM["kept in memory for this visit only"]
+  PAGE -. "error, only if NEXT_PUBLIC_SENTRY_DSN set" .-> SENTRY["Sentry, errors only, personal data stripped"]
+  MCPCALL["MCP client POST /api/mcp"] --> MCP{"respondToMcpRequest in lib/mcp.ts"}
+  MCP -->|"describe_directory"| DESC["storage notes, limits, seed room"]
+  MCP -->|"validate_room"| VAL["same createChannel rules, returns valid or error"]
+  MCP -->|"unknown tool or method, bad input"| RPCERR["JSON-RPC error"]
+```
+
+Sources: `app/page.tsx`, `lib/channels.ts`, `lib/use-stored-state.ts`, `lib/mcp.ts`, `app/api/mcp/route.ts`, `lib/sentry.ts`, `lib/site.ts`, `PRODUCT.md`, `docs/UPGRADE-PLAN.md`
+
+ข้อเท็จจริงสำคัญจากโค้ด:
+
+- ไม่มีฟอรัม บอร์ด โปรไฟล์ หรือการดูแล; ล้างข้อมูลไซต์ลบไดเรกทอรี เว้นแต่ export ไว้ (`PRODUCT.md`)
+- ชนิดข้อผิดพลาดของ import แต่ละแบบไม่ได้อ่านจากโค้ดโดยละเอียด [ต้องยืนยัน]
+
+## To-Be
+
+To-Be จาก `docs/UPGRADE-PLAN.md` §Backlog (ไม่มี diagram ใหม่):
+
+- P2: แก้ชื่อ คำอธิบาย และลิงก์ในที่เดิม (ปัจจุบันแก้ได้เฉพาะสถานะ)
+- P1 (ยังอยู่ใน backlog): ยืนยัน canonical domain และตั้ง `NEXT_PUBLIC_SITE_URL`; แยก JSX ใน `app/page.tsx` เป็นคอมโพเนนต์ย่อย
+
+## Gap
+
+| ID | As-Is → To-Be | Status | Owner | Evidence |
+|---|---|---|---|---|
+| G1 | push ไป main ไม่ deploy (Vercel link ชี้ repo เดิม deploy ด้วย CLI) → Vercel Git เชื่อม repo นี้ push แล้ว deploy | decide | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9, เขียนไว้ 2026-10-23) |
+| G2 | แก้ได้เฉพาะสถานะ → แก้ชื่อ คำอธิบาย ลิงก์ในที่เดิม | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
+| G3 | canonical domain ตั้งเป็นค่าเริ่มต้นในโค้ด แต่ backlog ยังเขียน P1 ว่าให้ยืนยัน → owner ยืนยันโดเมนและ env | decide | owner | `lib/site.ts` (`DEFAULT_SITE_URL` community.bookchaowalit.com); `docs/UPGRADE-PLAN.md` §Backlog P1 |
+| G4 | แยก JSX ใน `app/page.tsx` เป็นคอมโพเนนต์ย่อย (ยังไม่ยืนยันว่าทำแล้ว) → ตรวจแล้วปิดหรือทำต่อ | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 [ต้องยืนยัน] |
+
+## Open questions
+
+- สถานะ Vercel Git link ปัจจุบัน [ต้องยืนยัน]: `PRODUCT.md` เขียนไว้ 2026-10-23 ว่า push ไป main ไม่ deploy; ตรวจที่ Vercel ก่อนเชื่อว่ายังเป็นจริง
