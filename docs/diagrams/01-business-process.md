@@ -12,28 +12,30 @@ flowchart LR
   PUSH -. "no auto deploy: Git link names old repo [ต้องยืนยัน]" .-> VERCEL["Vercel project"]
   OWNER["owner runs Vercel CLI deploy, separate from CI"] --> VERCEL
   VERCEL --> SITE["live site"]
-  SITE --> PAGE["app/page.tsx client page"]
+  SITE -. "live lags main until Git relink, f22f0fc on 2026-10-23 [ต้องยืนยัน]" .-> PAGE["app/page.tsx client page, as in main"]
   PAGE --> LOAD{"localStorage community-v1 readable?"}
   LOAD -->|"no, bad JSON or blocked"| SEED["1 seed room: Discord"]
   LOAD -->|yes| LIST["parseStoredChannels: repair state, dates, overlong text; drop bad ids"]
   SEED --> VIEW["search name or description, open a room"]
   LIST --> VIEW
-  VIEW --> ADD{"createChannel: name filled, link absolute http or https?"}
+  VIEW --> ADD{"createChannel: name filled, link empty or absolute http(s)?"}
   ADD -->|"no or unsafe link"| FERR["form error, nothing written"]
   ADD -->|yes| WRITE["new room saved, max 80 and 280 chars"]
   VIEW --> ST["change state or Remove with Undo: setStatus, restoreChannel"]
   ST --> WRITE
   VIEW --> EXP["Export versioned JSON backup"]
   VIEW --> IMP["Import file: validated, merged by id"]
-  IMP -->|"invalid file"| IERR["status notice, nothing merged"]
-  IMP -->|valid| WRITE
-  WRITE --> TABS["storage event refreshes other tabs"]
+  IMP -->|"invalid file, or no new ids: existing rooms kept"| IERR["status notice, nothing written"]
+  IMP -->|"valid with new ids"| WRITE
+  WRITE --> STALE["no storage listener: other open tabs keep their copy until reload and may overwrite"]
   WRITE -->|"storage blocked or full"| MEM["kept in memory for this visit only"]
+  SRV["server request error: instrumentation onRequestError"] -. "only if DSN set, same scrub" .-> SENTRY
   PAGE -. "error, only if NEXT_PUBLIC_SENTRY_DSN set" .-> SENTRY["Sentry, errors only: beforeSend drops request, user, breadcrumbs, extra, stack vars and URL queries"]
   MCPCALL["MCP client POST /api/mcp"] --> MCP{"respondToMcpRequest in lib/mcp.ts"}
   MCP -->|"describe_directory"| DESC["storage notes, limits, seed room"]
-  MCP -->|"validate_room"| VAL["same createChannel rules, returns valid or error"]
-  MCP -->|"unknown tool or method, bad input"| RPCERR["JSON-RPC error"]
+  MCP -->|"validate_room"| VAL["same createChannel rules: invalid link gives valid false in result"]
+  VAL -->|"missing or wrong-type title"| TOOLERR["result isError true, not a JSON-RPC error"]
+  MCP -->|"unknown tool or method"| RPCERR["JSON-RPC error"]
 ```
 
 Sources: `app/page.tsx`, `lib/channels.ts`, `lib/use-stored-state.ts`, `lib/mcp.ts`, `app/api/mcp/route.ts`, `lib/sentry.ts`, `lib/site.ts`, `PRODUCT.md`, `docs/UPGRADE-PLAN.md`
