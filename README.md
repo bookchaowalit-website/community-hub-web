@@ -4,7 +4,7 @@ A browser-only directory of community rooms (channels and resources): add a room
 state and optional http(s) link, search the index, change state, remove, and back it up as JSON. Everything lives in
 this browser's `localStorage`; there is no forum, membership or sync.
 
-Live: https://community.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://community.bookchaowalit.com (Vercel project Git-linked to `main`, a push to `main` starts a deploy; see `PRODUCT.md`).
 
 ## What it does
 

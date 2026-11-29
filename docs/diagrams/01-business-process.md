@@ -10,7 +10,7 @@ Last reviewed: 2026-11-28 · commit `f17c21e`
 flowchart LR
   PUSH["push to main"] --> CI["CI: shared Node workflow + security scan"]
   PUSH -->|"Vercel Git link deploys main, verified 2026-11-28"| VERCEL["Vercel project"]
-  VERCEL -->|"production = main HEAD de6729e, latest deploy via Vercel Git, verified 2026-11-28"| SITE["live site"]
+  VERCEL -->|"production = main HEAD de6729e, latest deploy a Vercel CLI redeploy of main, verified 2026-11-28"| SITE["live site"]
   SITE --> PAGE["app/page.tsx client page, as in main"]
   PAGE --> LOAD{"localStorage community-v1 readable?"}
   LOAD -->|"no, bad JSON or blocked"| SEED["1 seed room: Discord"]

@@ -31,10 +31,9 @@ A solo practitioner who wants one calm list of the channels they use, and a port
 ## Live URL and deploy state
 
 - Live: https://community.bookchaowalit.com (HTTP 200 on 2026-10-23).
-- The Vercel project `bookchaowalit-community-frontend` is deployed by CLI only. Its Git link names the old repository
-  (`bookchaowalit/bookchaowalit-community-frontend`), so a push to `main` does not deploy. The last production deploy
-  is the CVE patch (2026-10-23 12:12, CLI, commit f22f0fc); later commits (Vitest, Sentry, canonical origin fix) stay
-  undeployed until the owner reconnects Vercel Git to this repository (owner action D9).
+- The Vercel project `bookchaowalit-community-frontend` is Git-linked to this repository with production branch
+  `main`, so a push to `main` starts a production deploy (production updates once the build succeeds) (verified 2026-11-28 via the Vercel API). Production was at `main` HEAD de6729e
+  on that date (that deploy was a Vercel CLI redeploy of `main`; later pushes deploy through the Git link). CI and the Vercel deploy run separately.
 - `NEXT_PUBLIC_SENTRY_DSN` is set on the Vercel project (Sentry project `community-hub-web`, org `personal-yu0`); it
   takes effect on the next deploy.
 
